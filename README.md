@@ -18,7 +18,7 @@ You will build a full-stack ticketing platform over nine weekly Build sessions, 
 | **Attendee** | Browse and search events, book tickets, pay (mock payment), cancel and get a refund, join waitlists, see their own tickets. |
 | **Staff** | Scan tickets at the door for events they are assigned to. Nothing else. |
 
-The finished project has a website (HTML, CSS, JavaScript), a JavaScript API, and a database. Payments are simulated: no real money moves.
+The project has a Node API, SQLite database, legacy HTML/JavaScript pages in `public/`, and a React app in `event-ui/`. Payments are simulated: no real money moves.
 
 ## How the course works
 
@@ -63,11 +63,11 @@ For every Build class, work on a branch named `build-N` (for example `build-2`),
 
 ## Stack
 
-- **Frontend:** HTML, CSS, JavaScript (no framework)
+- **Frontend:** HTML/CSS/JavaScript pages and a React app (Vite, MUI)
 - **Backend:** Node.js 22.13 or newer, JavaScript API
 - **Database:** SQLite
 - **Tests:** Node's built-in test runner
-- No outside packages are needed. Check your Node version with `node --version`.
+- The Node API has no external runtime dependencies. The optional React app has its own dependencies in `event-ui/package.json`.
 
 ## Build 1: run it
 
@@ -88,7 +88,7 @@ git clone https://github.com/dejibimbolaAyo/das-2026-capstone-project.git
 cd das-2026-capstone-project
 ```
 
-There is nothing to `npm install`. The project uses no outside packages.
+There is nothing to install for the Node API.
 
 ### 3. Run the demo
 
@@ -177,3 +177,11 @@ npm run oversell   # 50 people try to book the last seat at the same moment
 `npm run oversell` runs the race twice. The Build 4 way (read the tier, check in JavaScript, then save) lets all 50 bookings through. The Build 5 way takes the seats with one atomic statement, `UPDATE ticket_tiers SET sold = sold + ? WHERE id = ? AND sold + ? <= capacity`, and only the request that changed a row gets the seat: 1 succeeds, 49 get `SOLD_OUT`. `test/oversell.test.js` proves it, and fails if the fix is removed.
 
 The server's database lives in `data/ticketing.db` (set `DATABASE_PATH` to use another file). Delete the `data/` folder to start again. The schema, with its PRIMARY KEY, FOREIGN KEY, UNIQUE and CHECK constraints, is in `src/db/schema.sql`.
+
+## Build 9: signed tickets and check-in
+
+Copy `.env.example` to `.env`, replace both secrets with separate random values of at least 32 characters, then run `npm start`. Do not commit `.env`.
+
+The attendee's **My tickets** page displays a QR code for each paid booking. Staff can scan it with a keyboard-enabled scanner or paste its code on the staff page and provide the event ID. The API checks the staff role, ticket signature and event, then uses a conditional SQLite update to admit only one scan.
+
+Login and check-in requests are rate-limited. Responses include a Content Security Policy and other security headers. `npm test` includes forged, repeated, wrong-role and concurrent scan cases. GitHub Actions runs the tests on pushes and pull requests. See [docs/security-checklist.md](docs/security-checklist.md).

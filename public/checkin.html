@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Staff check-in · Event Ticketing</title>
+    <link rel="stylesheet" href="/css/styles.css">
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="/">Event Ticketing</a>
+    </header>
+    <main>
+      <h1>Staff check-in</h1>
+      <form id="staff-login" class="filters">
+        <div class="field">
+          <label for="staff-email">Staff email</label>
+          <input id="staff-email" name="email" type="email" required autocomplete="username">
+        </div>
+        <div class="field">
+          <label for="staff-password">Password</label>
+          <input id="staff-password" name="password" type="password" required autocomplete="current-password">
+        </div>
+        <button type="submit" class="primary">Sign in as staff</button>
+      </form>
+      <p id="staff-status" role="status" class="status"></p>
+      <p>Scan a QR code with a keyboard-enabled scanner, or paste its code. The event ID is required.</p>
+      <form id="checkin-form" class="filters" hidden>
+        <div class="field">
+          <label for="event-id">Event ID</label>
+          <input id="event-id" name="eventId" required autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="ticket-code">Ticket code</label>
+          <textarea id="ticket-code" name="token" required rows="4" autocomplete="off"></textarea>
+        </div>
+        <button type="submit" class="primary">Check in ticket</button>
+      </form>
+      <p id="checkin-status" role="status" class="status"></p>
+    </main>
+    <script type="module" src="/js/pages/checkin.js"></script>
+  </body>
+</html>

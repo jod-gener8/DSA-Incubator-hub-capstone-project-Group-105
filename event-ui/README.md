@@ -6,6 +6,8 @@ Stack: Vite, React, Material UI (MUI) and React Router.
 
 ## Run it
 
+Copy `.env.example` to `.env` in the repository root and use different random values of at least 32 characters for both secrets. `.env` is ignored by Git and loaded by `npm start`.
+
 Two terminals. In the repo root:
 
     npm run seed      # once
@@ -30,22 +32,26 @@ Vite forwards `/api` to the Node server (see `vite.config.js`), so the browser o
 ## Notes
 
 - Money is whole cents. Only `src/lib/format.js` turns it into text.
-- Until login arrives, `api.js` sends a fixed `x-user-id`.
-- The server does not send a hold-until time yet, so `api.js` works it out from the creation time plus 10 minutes. The countdown only disables Pay: the server does not release held seats yet.
-- `npm run build` writes `dist/`. Serving it from the Node server comes later.
+- Paid bookings display a signed QR token with only the booking reference and issuance time; the QR encoder is `qrcode.react`.
+- Staff can enter an event ID and paste a scanned/decoded ticket code on `/staff` or `/checkin`.
+- Build 9 applies security headers and IP rate limits to login and check-in.
+- `npm run build` writes `dist/`; the Node server continues to serve the legacy pages in the root `public/` folder.
 
-## Build 9: accounts and roles
+## Accounts and roles
 
-The app now has login and signup. Start the API with a secret so logins survive restarts:
+The app has login and signup. Create `.env` from the repository root `.env.example` and configure secrets. Start the API:
 
 ```
-AUTH_SECRET=some-long-random-text npm start      # in the repo root
-npm run dev                                       # in event-ui
+npm start     # in the repo root
+npm run dev   # in event-ui
 ```
 
 - Attendees: browse, book, pay, and see **My tickets**.
 - Organizers: **My events** (create, add tiers, publish).
-- Staff: a placeholder page until Build 11 (QR check-in).
+- Staff: enter an event ID and scan/paste ticket codes for check-in.
+- Paid bookings display a QR code containing only a signed ticket token.
 
 The server enforces every role. Hiding a link in the UI is only courtesy.
 Seeded events belong to a demo organizer with no password, so sign up as an organizer and create your own.
+
+The QR encoder is `qrcode.react`; check-in accepts a QR reader that types its decoded value or a pasted code. `TICKET_SECRET` must be different from `AUTH_SECRET`.

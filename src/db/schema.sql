@@ -54,7 +54,8 @@ CREATE TABLE IF NOT EXISTS bookings (
   paid_at       TEXT,
   cancelled_at  TEXT,
   refund_cents  INTEGER CHECK (refund_cents IS NULL OR (typeof(refund_cents) = 'integer' AND refund_cents >= 0)),
-  refunded_at   TEXT
+  refunded_at   TEXT,
+  checked_in_at TEXT
 );
 
 CREATE TABLE IF NOT EXISTS waitlist_entries (

@@ -79,6 +79,7 @@ const toBooking = (row) =>
     cancelledAt: row.cancelled_at,
     refundCents: row.refund_cents,
     refundedAt: row.refunded_at,
+    checkedInAt: row.checked_in_at,
   });
 
 export function createSqliteRepository({ path, db = openDatabase(path) } = {}) {
@@ -135,6 +136,10 @@ export function createSqliteRepository({ path, db = openDatabase(path) } = {}) {
     payBookingIfPending: db.prepare(
       `UPDATE bookings SET status = ?, charge_id = ?, paid_at = ?, cancelled_at = ?
        WHERE reference = ? AND status = 'pending'`,
+    ),
+    checkInBookingIfPaid: db.prepare(
+      `UPDATE bookings SET status = 'checked_in', checked_in_at = ?
+       WHERE reference = ? AND event_id = ? AND status = 'paid'`,
     ),
     cancelBookingIfStatus: db.prepare(
       `UPDATE bookings SET status = ?, charge_id = ?, paid_at = ?, cancelled_at = ?, refund_cents = ?, refunded_at = ?
@@ -283,6 +288,9 @@ export function createSqliteRepository({ path, db = openDatabase(path) } = {}) {
         paid.cancelledAt ?? null,
         reference,
       ).changes === 1;
+    },
+    async checkInBookingIfPaid(reference, eventId, checkedInAt) {
+      return sql.checkInBookingIfPaid.run(checkedInAt, reference, eventId).changes === 1;
     },
     async cancelBookingIfStatus(reference, expectedStatus, cancelled) {
       return sql.cancelBookingIfStatus.run(

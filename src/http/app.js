@@ -5,6 +5,8 @@ import { extname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DomainError } from '../domain/errors.js';
 import { Router } from './router.js';
+import { applySecurityHeaders } from './securityHeaders.js';
+import { createRateLimiter } from '../lib/rateLimit.js';
 
 const DEFAULT_PUBLIC_DIRECTORY = fileURLToPath(new URL('../../public/', import.meta.url));
 const CONTENT_TYPES = {
@@ -41,6 +43,8 @@ const STATUS_BY_CODE = {
   ALREADY_ON_WAITLIST: 409,
   OFFER_EXPIRED: 410,
   EVENT_STARTED: 409,
+  INVALID: 400,
+  DUPLICATE_CHECKIN: 409,
 };
 
 function sendJson(response, status, body) {
@@ -126,14 +130,32 @@ async function servePublicFile(response, pathname, publicDirectory, method) {
   }
 }
 
-export function createAppServer({ router = new Router(), publicDirectory = DEFAULT_PUBLIC_DIRECTORY } = {}) {
+export function createAppServer({
+  router = new Router(),
+  publicDirectory = DEFAULT_PUBLIC_DIRECTORY,
+  rateLimits = {
+    login: createRateLimiter({ limit: 10, windowMs: 15 * 60 * 1000 }),
+    checkin: createRateLimiter({ limit: 30, windowMs: 60 * 1000 }),
+  },
+} = {}) {
   if (!router.match('GET', '/health')) {
     router.get('/health', () => ({ status: 200, body: { status: 'ok' } }));
   }
 
   return createServer(async (request, response) => {
+    applySecurityHeaders(response);
     try {
       const url = new URL(request.url, 'http://localhost');
+      const ip = request.socket.remoteAddress ?? 'unknown';
+      const limiter = request.method === 'POST' && url.pathname === '/api/auth/login'
+        ? rateLimits.login
+        : request.method === 'POST' && url.pathname === '/api/checkin'
+          ? rateLimits.checkin
+          : null;
+      if (limiter && !limiter.allow(ip)) {
+        sendError(response, 429, 'RATE_LIMITED', 'Too many requests. Try again later.');
+        return;
+      }
       const route = router.match(request.method ?? 'GET', url.pathname);
       const body = await readJsonBody(request);
 

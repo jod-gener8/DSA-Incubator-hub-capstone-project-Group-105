@@ -393,6 +393,36 @@ export const openApiDocument = {
         },
       },
     },
+    '/api/checkin': {
+      post: {
+        tags: ['Bookings'],
+        summary: 'Check in a paid ticket',
+        description: 'Staff only. The signed QR payload contains only the booking reference and issuance time.',
+        operationId: 'checkIn',
+        security: asUser,
+        requestBody: {
+          required: true,
+          ...json({
+            type: 'object',
+            required: ['eventId', 'token'],
+            properties: {
+              eventId: { type: 'string' },
+              token: { type: 'string', description: 'Signed ticket token from the attendee QR code.' },
+            },
+          }),
+        },
+        responses: {
+          200: {
+            description: 'Ticket admitted and timestamped.',
+            ...json({ type: 'object', properties: { reference: { type: 'string' }, status: { const: 'checked_in' }, checkedInAt: { type: 'string', format: 'date-time' } } }),
+          },
+          400: errorResponse('Ticket is invalid.', ['INVALID', 'VALIDATION']),
+          401: errors.unauthenticated,
+          403: errors.forbidden,
+          409: errorResponse('Ticket was already checked in.', ['DUPLICATE_CHECKIN']),
+        },
+      },
+    },
   },
   components: {
     securitySchemes: {

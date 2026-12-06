@@ -12,6 +12,7 @@ import { newId, referenceCode } from '../domain/ids.js';
 import { requireQuantity, requireText, soldOutError } from '../domain/validation.js';
 import { requireActor } from './eventService.js';
 import { calculateRefund } from '../domain/refundPolicy.js';
+import { signTicketToken } from '../lib/ticketToken.js';
 
 export const HOLD_TIME_MS = 10 * 60 * 1000;
 
@@ -20,7 +21,16 @@ function toPublicBooking(booking) {
   return visible;
 }
 
-export function createBookingService({ repository, paymentGateway, seatService, now = () => new Date() }) {
+export function createBookingService({ repository, paymentGateway, seatService, ticketSecret, now = () => new Date() }) {
+  const withTicket = (booking) => {
+    const visible = toPublicBooking(booking);
+    if (ticketSecret && (booking.status === 'paid' || booking.status === 'checked_in')) {
+      visible.ticketToken = signTicketToken(booking.reference, ticketSecret, {
+        now: () => new Date(now()).getTime(),
+      });
+    }
+    return visible;
+  };
   async function getOwnBooking(actorId, reference) {
     const booking = await repository.findBookingByReference(String(reference).toUpperCase());
     if (!booking) throw new DomainError('NOT_FOUND', 'Booking not found');
@@ -93,7 +103,7 @@ export function createBookingService({ repository, paymentGateway, seatService, 
             repository.findTier(booking.tierId),
           ]);
           return {
-            ...toPublicBooking(booking),
+            ...withTicket(booking),
             event: event && { title: event.title, city: event.city, venue: event.venue, startsAt: event.startsAt },
             tierName: tier?.name,
           };
@@ -102,7 +112,7 @@ export function createBookingService({ repository, paymentGateway, seatService, 
     },
 
     async getBooking(actorId, reference) {
-      return toPublicBooking(await getOwnBooking(requireActor(actorId), reference));
+      return withTicket(await getOwnBooking(requireActor(actorId), reference));
     },
 
     async pay(actorId, reference, input) {

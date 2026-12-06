@@ -83,7 +83,8 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
 ## Build 9
 
 ### Prompt 1: QR check-in, CI and security
-- **What I asked:** No implementation prompt has been run for Build 9 yet.
-- **What came back:** Not implemented: no ticket signing/check-in service, QR UI, CI workflow or security checklist currently exists.
-- **What was wrong (or "nothing"):** This is deliberate. Build 8 is complete before starting Build 9.
+- **What I asked:** Implement the Build 9 requirements in `docs/build-9.md`: private ticket-token signing, QR tickets, staff-only check-in with atomic duplicate prevention, security headers, per-IP rate limits, CI, security documentation and tests.
+- **What came back:** Added HMAC-SHA256 ticket tokens, SQLite/memory compare-and-set check-in, React QR tickets and staff check-in, a static check-in form, security middleware, rate limiting, CI, `.env.example`, a security checklist and tests.
+- **What was wrong (or "nothing"):** The repository did not contain the prompt's assumed `public/js/qr.js`; I used `qrcode.react` as a rendering black box instead. CSP also exposed an existing inline script in the API docs page; moved that code to `public/js/docs.js` and updated its bearer-auth configuration. Added regressions for concurrent check-in and response headers.
+- **Rules I was unsure about:** No staff-to-event assignment table or API exists, so check-in requires an event ID and verifies ticket/event matching and staff role, but does not model event assignments. The project currently has no assignment user story. Camera decoding is not bundled; staff may use a keyboard QR scanner or paste decoded token text.
 

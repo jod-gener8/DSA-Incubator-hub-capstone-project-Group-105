@@ -32,5 +32,6 @@ export function openDatabase(path = MEMORY) {
   const bookingColumns = db.prepare('PRAGMA table_info(bookings)').all().map((column) => column.name);
   if (!bookingColumns.includes('refund_cents')) db.exec('ALTER TABLE bookings ADD COLUMN refund_cents INTEGER');
   if (!bookingColumns.includes('refunded_at')) db.exec('ALTER TABLE bookings ADD COLUMN refunded_at TEXT');
+  if (!bookingColumns.includes('checked_in_at')) db.exec('ALTER TABLE bookings ADD COLUMN checked_in_at TEXT');
   return db;
 }

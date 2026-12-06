@@ -55,8 +55,10 @@ describe('HTTP app', () => {
 
   it('serves an extensionless path as its .html page', async () => {
     const response = await fetch(`${baseUrl}/docs`);
+    const page = await response.text();
     assert.equal(response.status, 200);
-    assert.match(await response.text(), /createApiReference/);
+    assert.match(page, /\/js\/docs\.js/);
+    assert.doesNotMatch(page, /<script>\s*[^<]/);
   });
 
   it('does not serve files outside public', async () => {

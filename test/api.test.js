@@ -16,6 +16,7 @@ const ADA = 'ada';
 const BAYO = 'bayo';
 
 const SECRET = 'test-secret-test-secret';
+const TICKET_SECRET = 'test-ticket-secret-test-ticket-secret';
 // Every name in these tests becomes a user with a signed token. Names starting
 // with "org" are organizers, the rest are attendees.
 const tokenFor = (user) => signToken({ sub: user, role: user.startsWith('org') ? 'organizer' : 'attendee' }, SECRET);
@@ -32,7 +33,7 @@ for (const [name, makeRepository] of Object.entries(REPOSITORIES)) {
     beforeEach(async () => {
       if (server) await new Promise((resolve) => server.close(resolve));
       gateway = createMockPaymentGateway();
-      server = createTicketingServer({ repository: makeRepository(), paymentGateway: gateway, authSecret: SECRET });
+      server = createTicketingServer({ repository: makeRepository(), paymentGateway: gateway, authSecret: SECRET, ticketSecret: TICKET_SECRET });
       await new Promise((resolve, reject) => {
         server.once('error', reject);
         server.listen(0, '127.0.0.1', resolve);
@@ -350,7 +351,7 @@ for (const [name, makeRepository] of Object.entries(REPOSITORIES)) {
       it('two pay requests at the same moment still charge only once', async () => {
         const slowGateway = createMockPaymentGateway({ delayMs: 20 });
         await new Promise((resolve) => server.close(resolve));
-        server = createTicketingServer({ repository: makeRepository(), paymentGateway: slowGateway, authSecret: SECRET });
+        server = createTicketingServer({ repository: makeRepository(), paymentGateway: slowGateway, authSecret: SECRET, ticketSecret: TICKET_SECRET });
         await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
         baseUrl = `http://127.0.0.1:${server.address().port}`;
 
