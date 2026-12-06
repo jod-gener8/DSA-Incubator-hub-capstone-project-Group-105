@@ -9,6 +9,9 @@ import { createBookingService } from './services/bookingService.js';
 import { createEventService } from './services/eventService.js';
 import { AUTH_SECRET, DATABASE_PATH, PORT } from './config.js';
 import { createAuthService } from './services/authService.js';
+import { createSeatService } from './services/seatService.js';
+import { createWaitlistService } from './services/waitlistService.js';
+import { runMaintenance } from './jobs/maintenance.js';
 
 // The one place where the layers are wired together. Tests call this too, and
 // can pass in their own repository or payment gateway. With no repository, it
@@ -18,19 +21,31 @@ export function createTicketingServer({
   paymentGateway = createMockPaymentGateway(),
   // The secret that signs login tokens. Tests pass their own.
   authSecret = AUTH_SECRET ?? randomBytes(32).toString('hex'),
+  now = () => new Date(),
 } = {}) {
   const eventService = createEventService({ repository });
-  const bookingService = createBookingService({ repository, paymentGateway });
   const authService = createAuthService({ repository, authSecret });
-  const router = registerApiRoutes(new Router(), { eventService, bookingService, authService, authSecret });
-  return createAppServer({ router });
+  const seatService = createSeatService({ repository, now });
+  const bookingService = createBookingService({ repository, paymentGateway, seatService, now });
+  const waitlistService = createWaitlistService({ repository, seatService, now });
+  const router = registerApiRoutes(new Router(), { eventService, bookingService, authService, waitlistService, authSecret });
+  const server = createAppServer({ router });
+  server.maintenance = { run: () => runMaintenance({ repository, seatService, now }) };
+  return server;
 }
 
 // The real server keeps its data in a SQLite file, so it survives a restart.
 export function startServer(port = PORT, databasePath = DATABASE_PATH) {
   const repository = createSqliteRepository({ path: databasePath });
   const server = createTicketingServer({ repository });
-  server.on('close', () => repository.close());
+  const maintenanceTimer = setInterval(() => {
+    server.maintenance.run().catch((error) => console.error('Maintenance failed:', error.message));
+  }, 30_000);
+  maintenanceTimer.unref?.();
+  server.on('close', () => {
+    clearInterval(maintenanceTimer);
+    repository.close();
+  });
   server.listen(port, () => {
     console.log(`Event ticketing server listening on port ${port}`);
     console.log(`Data is stored in ${databasePath}`);

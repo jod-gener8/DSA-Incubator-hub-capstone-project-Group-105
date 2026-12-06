@@ -3,17 +3,24 @@
 Every time you give an AI tool a significant prompt, add an entry. Three lines each.
 "Nothing was wrong" is allowed, but it is rarely true. Your instructor will read this.
 
+## Build 1
+
+### Prompt 1: domain core
+- **What I asked:** No complete original prompt record was retained in this workspace.
+- **What came back:** Domain inventory, waitlist queue, identifier generation, validation and terminal demo scripts.
+- **What was wrong (or "nothing"):** The original Build 1 AI prompt history is missing. The existing code and tests document the final result, but not every prompt that produced it.
+
 ## Build 2
 
 ### Prompt 1: Build 2 prompt (docs/build-2.md)
-- **What I asked:**
-- **What came back:**
-- **What was wrong (or "nothing"):**
+- **What I asked:** Not available as a saved prompt record; the implementation covers event search, sorting, merge sort and user stories.
+- **What came back:** Domain search and sorting functions plus tests for filtering, stable sorting and backlog stories.
+- **What was wrong (or "nothing"):** No separate AI prompt record was retained in this workspace. I will preserve future prompts in full.
 
 ### Prompt 2:
-- **What I asked:**
-- **What came back:**
-- **What was wrong (or "nothing"):**
+- **What I asked:** No additional prompt record was retained.
+- **What came back:** No separate result record is available.
+- **What was wrong (or "nothing"):** This section is intentionally left marked incomplete until the original prompt history is recovered.
 
 ## Build 3
 
@@ -43,4 +50,40 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
 - **What came back:** `reserveSeats` and `releaseSeats` in both repositories, `bookingService.book` using `reserveSeats` instead of read-check-write, `cancel` using `releaseSeats`, and the oversell test. Demo before: 50 succeeded, 59 bookings for 10 seats. After: 1 succeeded, 49 `SOLD_OUT`, 10 bookings for 10 seats.
 - **Why a lock variable or a second check does not work:** A second check reads the same stale number, because every request can read before any of them writes; checking twice only makes the gap smaller, not gone. A lock variable lives in one Node process, so a second server process (or a script writing to the same database) never sees it, and a forgotten unlock after an error blocks every later booking.
 - **What was wrong (or "nothing"):** If saving the booking failed after the seat was taken, the seat stayed taken forever; added a `releaseSeats` in a `catch`. I checked that the test fails without the fix by putting the Build 4 lines back: all 4 oversell tests failed, then passed again with the fix. Known gap for Build 8: two cancel requests at the same moment could both pass the status check (refunds must release seats exactly once).
+
+## Build 8
+
+### Prompt 1: refunds, expiry and waitlists
+- **What I asked:** Add a controlled clock and refund policy, paid cancellation and exactly-once refunds, timed unpaid holds, ordered waitlist offers, maintenance expiry, API routes and React UI controls.
+- **What came back:** A Build 8 implementation with `calculateRefund`, mock refunds, compare-and-set booking cancellation, maintenance for expired bookings and offers, waitlist persistence, API routes, OpenAPI documentation and React cancellation/waitlist controls.
+- **What was wrong (or "nothing"):** Several integration details needed correction: paid cancellations use the `refunded` state rather than `cancelled`, waitlist offers must reserve/hold the seat by incrementing `sold`, and the OpenAPI document needed sibling path entries rather than nested paths. The React refund preview also required awaiting the API result outside a state setter.
+- **Rules I was unsure about:** Existing paid bookings in test data after their event start deliberately reject cancellation with `EVENT_STARTED`; an event-start check takes precedence over issuing a 0-refund. The hold time remains 10 minutes and timed offers remain 15 minutes as course implementation defaults.
+
+### Prompt 2: debugging and Build 8 documentation
+- **What I asked:** Identify Build 8 integration failures, fix the code, add a debugging exercise write-up and expand the AI log.
+- **What came back:** Targeted fixes to OpenAPI path nesting, refund boundary expectations, waitlist test setup and a React state update.
+- **What was wrong (or "nothing"):** The first implementation generated malformed nested OpenAPI paths and an invalid `await` inside a state-setter callback. Both were corrected and verified.
+- **What was wrong (or "nothing"):** Final review found two race conditions not covered by the initial suite: an in-flight payment could finish after expiry, and a released seat could be offered twice to the same waitlist person. Both now use compare-and-set or pending-offer checks, with regression tests.
+- **Rules I was unsure about:** The repair treated `EVENT_STARTED` as the correct cancellation result after the event begins, even though the refund would be zero, because the refund policy explicitly rejects started events.
+
+## Build 6
+
+### Prompt 1: plain HTML and JavaScript frontend
+- **What I asked:** No complete original prompt record was retained in this workspace.
+- **What came back:** The plain frontend under `public/`, with mock event data and API seams.
+- **What was wrong (or "nothing"):** The implementation is not the final connected React UI; [public/js/api.js](/C:/Users/USER/das-2026-capstone-project/public/js/api.js) still uses mock data for the Build 6 stage.
+
+## Build 7
+
+### Prompt 1: authentication, roles and connected React frontend
+- **What I asked:** No complete original prompt record was retained.
+- **What came back:** Password hashing, signed login tokens, signup/login/me routes, role guards, ownership checks and the React app under `event-ui/`.
+- **What was wrong (or "nothing"):** Authentication remains dependent on `AUTH_SECRET`; without it, a restart creates a new secret and invalidates existing sessions.
+
+## Build 9
+
+### Prompt 1: QR check-in, CI and security
+- **What I asked:** No implementation prompt has been run for Build 9 yet.
+- **What came back:** Not implemented: no ticket signing/check-in service, QR UI, CI workflow or security checklist currently exists.
+- **What was wrong (or "nothing"):** This is deliberate. Build 8 is complete before starting Build 9.
 
